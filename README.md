@@ -26,7 +26,7 @@ One AI answer to a big decision is a single opinion. Real decisions get better w
 
 ## Run it
 
-- **Live:** open the published Sabha link on claude.ai and press *Convene the council*.
+- **Live:** open https://claude.ai/artifact/Kzsy1Mutn3H6SNDiDS95hj and press *Convene the council*.
 - **Locally:** open `index.html` in a browser and press *Watch a demo debate*. Live mode needs the Claude runtime.
 
 ## Credits
