@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sabha</title>
+<meta name="claude:search" content="Sabha is an AI decision council: you describe a hard choice, and four AI advisors made for that situation debate it in rounds, answer each other, take your interruptions, vote, and a chair gives a verdict with reasons, risks and next steps. It looks like a council chamber of coloured seats above a live transcript with a metro-style progress line. Also called a debate simulator, decision helper or multi-agent advisory board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mute:light-dark(#566170,#9aa4b1);--line:light-dark(#e4e7ec,#252c36);--card:light-dark(#f4f5f7,#151a21);--band:light-dark(#0e1116,#18202b);--blue:#0a5cff;--red:#e6261f;--amber:#ffb400;--green:#00a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1240px;margin:0 auto;padding:16px 20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:inherit;text-decoration:none}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:6px 12px}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.chip[data-s=live] i{background:var(--green)}.chip[data-s=checking] i{background:var(--amber)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:center;max-width:1240px;margin:0 auto;padding:16px 20px 28px}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.01em}
+.lede{font-size:17px;color:var(--mute);max-width:56ch;margin:0 0 20px}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 6px}label span{color:var(--mute);font-weight:400}
+textarea,input{width:100%;font-size:16px;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;resize:vertical}
+textarea:focus,input:focus,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.presets button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-size:14px;cursor:pointer;min-height:40px;text-align:left}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button.primary,button.ghost,.say button{min-height:48px;border-radius:12px;padding:0 20px;font-weight:600;cursor:pointer;border:2px solid var(--ink)}
+button.primary{background:var(--ink);color:var(--bg)}button.ghost{background:transparent}
+button:disabled{opacity:.45;cursor:not-allowed}
+.msg{min-height:1.5em;color:var(--mute);font-size:15px;margin:10px 0 0}
+.chamber{margin:0;text-align:center}
+#hall{width:100%;height:auto;display:block}
+.chamber figcaption{color:var(--mute);font-size:15px;margin-top:6px}
+.arc{fill:none;stroke:var(--line);stroke-width:14;stroke-linecap:round}
+.spoke{stroke:var(--line);stroke-width:3;stroke-dasharray:4 6;transition:stroke-width .4s}
+.spoke.v{stroke-dasharray:none;stroke-width:7}
+.seat{stroke:var(--bg);stroke-width:4}.empty{fill:var(--card);stroke:var(--line);stroke-width:3;stroke-dasharray:6 5}
+.ini{font:800 26px Figtree,sans-serif;text-anchor:middle;dominant-baseline:central}
+.nm{font:600 15px Figtree,sans-serif;fill:var(--ink);text-anchor:middle}.vt{font:600 13px Figtree,sans-serif;text-anchor:middle}
+.you{fill:var(--ink)}.youT{fill:var(--bg);font:800 15px Figtree,sans-serif;text-anchor:middle;dominant-baseline:central}
+.ring{fill:none;stroke-width:4;opacity:0}.ring.on{opacity:1;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{stroke-width:10;opacity:.5}}
+.line{position:relative;display:flex;justify-content:space-between;max-width:1200px;margin:0 auto 8px;padding:0 20px}
+.line::before,.line b{content:"";position:absolute;left:44px;right:44px;top:11px;height:8px;border-radius:8px;background:var(--line)}
+.line b{right:auto;background:var(--ink);transition:width .5s}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:72px;font-size:14px;color:var(--mute)}
+.st i{width:30px;height:30px;border-radius:50%;border:4px solid var(--line);background:var(--bg)}
+.st.done i{background:var(--ink);border-color:var(--ink)}.st.done,.st.now{color:var(--ink);font-weight:600}
+.st.now i{border-color:var(--blue);background:var(--bg);box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 25%,transparent)}
+main{max-width:860px;margin:0 auto;padding:12px 20px 24px}
+#q{font-size:clamp(24px,3.4vw,34px);line-height:1.1;margin:18px 0 8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.opts span{background:var(--card);border-radius:8px;padding:4px 10px;font-size:14px;font-weight:600}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:19px;background:var(--c);color:#fff}
+.log b{font-size:16px}.log small{color:var(--mute);font-size:14px;margin-left:6px}
+.log p{margin:4px 0 0;font-size:17px;white-space:pre-wrap}
+.log li.sys{display:block;color:var(--mute);font-size:15px}
+.log li.me .av{background:var(--ink);color:var(--bg)}
+.typing::after{content:"▍";animation:blink 1s steps(2) infinite;color:var(--mute)}@keyframes blink{50%{opacity:0}}
+.say{display:flex;gap:8px;padding:12px 0;background:var(--bg)}.say input{flex:1}
+body.run .say{position:sticky;bottom:0;border-top:1px solid var(--line)}
+.say button{background:var(--ink);color:var(--bg)}.say button.ghost{background:transparent;color:var(--ink)}
+#verdict{background:var(--band);color:#f2f4f7;padding:40px 0 48px;margin-top:20px}
+#verdict .k{color:#aab3c0;margin:0 0 4px;font-size:16px}
+#verdict h2{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 10px}
+#verdict .hl{font-size:20px;max-width:60ch;margin:0 0 22px}
+.conf{display:flex;align-items:center;gap:12px;font-size:15px;color:#aab3c0;margin-bottom:26px}.conf div{flex:1;max-width:320px;height:10px;border-radius:9px;background:#2b3442}.conf div i{display:block;height:100%;border-radius:9px;background:#fff}
+.votes{display:grid;gap:12px;margin-bottom:30px}
+.vote{display:grid;grid-template-columns:36px minmax(0,13em) minmax(0,1fr);gap:12px;align-items:center}
+.vote .av{width:36px;height:36px;font-size:15px}
+.vote .bar{height:12px;border-radius:9px;background:#2b3442}.vote .bar i{display:block;height:100%;border-radius:9px;background:var(--c)}
+.vote small{display:block;color:#aab3c0;font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.cols h3{font-size:18px;margin:0 0 8px}.cols ul{margin:0;padding-left:18px}.cols li{margin:0 0 8px}
+.flip{margin-top:28px;border:2px solid #f2f4f7;border-radius:14px;padding:16px 18px;font-size:17px}.flip b{color:var(--amber)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.acts button{min-height:48px;border-radius:12px;padding:0 20px;font-weight:600;cursor:pointer;border:2px solid #f2f4f7;background:#f2f4f7;color:#0e1116}.acts button+button{background:transparent;color:#f2f4f7}
+footer{max-width:1240px;margin:0 auto;padding:28px 20px 40px;color:var(--mute);font-size:14px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);gap:8px}.chamber{order:-1;max-width:460px;margin:0 auto}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.st{width:56px;font-size:13px}.vote{grid-template-columns:36px minmax(0,1fr)}.vote .bar{grid-column:2}.say{flex-wrap:wrap}.say input{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#"><svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true"><circle cx="4" cy="17" r="4" fill="#0a5cff"/><circle cx="11" cy="6" r="4" fill="#e6261f"/><circle cx="23" cy="6" r="4" fill="#ffb400"/><circle cx="30" cy="17" r="4" fill="#00a05a"/></svg>Sabha</a>
+  <span id="status" class="chip" data-s="off"><i></i><span>Demo replay</span></span>
+</header>
+
+<section class="hero">
+  <div>
+    <h1>Put your hardest decision before a council.</h1>
+    <p class="lede">Sabha summons four AI advisors built for your exact situation. They argue in rounds, answer each other by name, listen when you interrupt, vote, and hand you a verdict you can act on.</p>
+    <form id="f">
+      <label for="topic">Your decision</label>
+      <textarea id="topic" rows="3" maxlength="600" placeholder="Should I … or …?"></textarea>
+      <label for="ctx">What the council should know <span>(optional)</span></label>
+      <textarea id="ctx" rows="2" maxlength="800" placeholder="Money, deadlines, constraints, what you've already tried"></textarea>
+      <div class="presets" id="presets"></div>
+      <div class="go">
+        <button class="primary" id="convene" type="submit">Convene the council</button>
+        <button class="ghost" id="demo" type="button">Watch a demo debate</button>
+      </div>
+      <p id="msg" class="msg" role="status"></p>
+    </form>
+  </div>
+  <figure class="chamber">
+    <svg id="hall" viewBox="0 0 440 280" role="img" aria-label="Council chamber with four seats"></svg>
+    <figcaption id="cap">Four empty seats. Describe a decision to fill them.</figcaption>
+  </figure>
+</section>
+
+<nav class="line" id="line" aria-label="Debate progress"></nav>
+
+<main id="debate" hidden>
+  <h2 id="q"></h2>
+  <div id="opts" class="opts"></div>
+  <ol id="log" class="log" aria-live="polite"></ol>
+  <form id="say" class="say">
+    <input id="note" maxlength="300" placeholder="Interrupt: add a fact, push back, ask a question" autocomplete="off">
+    <button type="submit">Speak</button>
+    <button type="button" id="stop" class="ghost">Adjourn</button>
+  </form>
+</main>
+
+<section id="verdict" hidden></section>
+
+<footer>Sabha was built at Hackday Dec, 12 December 2026. The advisors are AI and can be wrong; the decision stays yours.</footer>
+
+<script>
+{
+const COL=['#0a5cff','#e6261f','#ffb400','#00a05a'];
+const FG=['#fff','#fff','#0e1116','#fff'];
+const ROUNDS=['Convene','Opening','Rebuttal','Vote','Verdict'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const ini=n=>(String(n).replace(/^the\s+/i,'').trim()[0]||'?').toUpperCase();
+
+const DEMO_TOPIC="I have a ₹6.5 LPA offer from a big IT services company. Should I join, or take a drop year to prepare for GATE and aim for an IIT M.Tech?";
+const DEMO_CTX="Final-year ECE, 7.8 CGPA. My last GATE mock put me around rank 2,000. Family can support one year, but money is tight. Joining date isn't fixed yet.";
+const PRESETS=[
+ ['Job offer or GATE drop year?',DEMO_TOPIC,DEMO_CTX],
+ ['Polish or one more feature?','Our hackathon team has two hours left. Should we polish what already works, or add one more ambitious AI feature?','Solo builder, demo is judged on a working product. Core flow works but has rough edges.'],
+ ['Rust or TypeScript next?','Should I spend my next year as a student developer going deep on Rust, or getting really good at TypeScript?','I want internships at product companies. I already know basic JavaScript and Python.'],
+ ['Pay more rent to commute less?','Should I move closer to the office for ₹8,000 more rent a month to save 90 minutes of commuting a day?','Take-home is ₹55,000. I currently live with two flatmates I like.']];
+
+const DEMO={
+ convene:{question:'Join the IT job, or drop a year for GATE?',options:['Join the job now','Take a GATE drop year','Join and prepare alongside'],council:[
+  {name:'The Placement Officer',role:'Has watched twelve batches graduate',lens:'Trusts offers in hand and hiring cycles.'},
+  {name:'The Contrarian',role:'Paid to stress-test the safe choice',lens:'Attacks the option everyone assumes is sensible.'},
+  {name:'The Family Accountant',role:'Keeps the household books',lens:'Thinks in rupees and months of runway.'},
+  {name:'You at 30',role:'Your future self, looking back',lens:'Cares about regret and compounding skills.'}]},
+ open0:"Take the offer. I've seen this exact fork every year: of the students who dropped a year for GATE with a mock rank near 2,000, maybe one in four landed an IIT seat in a branch they wanted. Offers like yours aren't guaranteed next season; hiring freezes come without warning. A job gives you a salary, a line on your CV and a fallback. You can sit GATE again while employed. The drop year is a bet with no safety net.",
+ open1:"Everyone's treating the job as the safe option. Is it? A ₹6.5 LPA services role often means months on the bench, then work unrelated to ECE. Two years in, your electronics has rusted and GATE is harder, not easier. And nobody has asked the real question: do you want an M.Tech for the work itself, or as an escape from a job you haven't started? I lean drop year, but only if it's the first.",
+ open2:"Let's count. A drop year costs about ₹1.5 to 2 lakh in coaching, test series and living costs, plus ₹6.5 lakh of salary you don't earn: call it ₹8 lakh. Your family can fund one year, but 'tight' means a second attempt isn't possible. Joining and preparing on the side keeps money coming in and protects the family buffer. If you clear GATE, you resign with savings. If you don't, you've lost evenings, not lakhs.",
+ open3:"I'm the one who lives with this. What I'd regret isn't losing a year; it's never finding out if I could have made it. At 22, a year is cheap. At 30, I'd rather have deep ECE skills and an IIT network than years of generic services work. A rank near 2,000 before serious preparation is a real signal. Bet on yourself while the cost is lowest. Take the drop year.",
+ reb0:"You at 30, that's a romantic reading of one mock. The real exam has lakhs of candidates who also improve. But the Contrarian is right that bench time rots core skills; I've watched it happen. So I'll shift: join, but ask HR for an embedded or core project from day one, and run GATE as a serious parallel track, not a someday plan.",
+ reb1:"Family Accountant, 'you've lost evenings, not lakhs' is the weakest line said today. Preparing after a nine-hour shift is where most GATE plans quietly die. I concede your money maths: a failed drop year costs ₹8 lakh and a second attempt the family can't fund. So here's the test: if you can't hold three focused hours on four weekday evenings in your first month, stop pretending and choose the drop year on purpose.",
+ reb2:"Fair hit, Contrarian. Evenings only work if they're scheduled like a second job. But the Placement Officer's world holds the key fact: your joining date isn't fixed, and services companies often onboard months late. That gap is free full-time preparation with an offer already in hand. Use all of it, sit the next GATE, and decide after the result. Every option stays open at almost no cost.",
+ reb3:"I'll move. The Accountant found what I missed: the wait before joining is a small drop year with a safety net. I still say don't let a services job quietly become your whole life. So draw a line now: if your GATE score clears last year's IIT cut-off for your branch, you resign or decline, no negotiating with yourself. I can live with that plan.",
+ votes:{votes:[
+  {name:'The Placement Officer',option:'Join and prepare alongside',confidence:70,reason:'Keep the offer, ask for a core project, run GATE as a parallel track.'},
+  {name:'The Contrarian',option:'Take a GATE drop year',confidence:55,reason:'Evening prep usually dies; if you want the work, commit fully.'},
+  {name:'The Family Accountant',option:'Join and prepare alongside',confidence:80,reason:'Protects the family buffer and turns the joining delay into prep time.'},
+  {name:'You at 30',option:'Join and prepare alongside',confidence:60,reason:'Only with a hard cut-off rule that makes me resign if I clear it.'}]},
+ verdict:{choice:'Join and prepare alongside',headline:'Keep the offer, prepare full-time until you join, and let your next GATE score decide.',confidence:72,
+  why:['It keeps the family\'s one-year buffer intact for an emergency.','The unfixed joining date gives you months of full-time preparation for free.','A mock rank near 2,000 is promising, but not yet worth betting ₹8 lakh on.'],
+  risks:['Evening prep fades: book four fixed three-hour sessions a week.','Bench time erodes ECE skills: ask HR for an embedded or core project.','Comfort sets in: write down your resign-if-qualified cut-off today.'],
+  flip:'If the company fixes an early joining date with no core work, or your mocks reach the top 500, take the drop year.',
+  next:['This week: email HR for your expected joining date.','Within 10 days: build a 16-week GATE plan around your weakest subjects.','Every month: take a full mock and track it against the IIT cut-off.']}
+};
+
+let S={council:[],log:[],votes:[],speaking:-1};
+let sample=null,sampleP=null,live='off';
+function setStatus(){const el=$('#status');el.dataset.s=live;el.querySelector('span').textContent=live==='live'?'Live: Claude is in session':live==='checking'?'Connecting to Claude…':'Demo replay';}
+if(window.claude&&typeof claude.use==='function'){
+  live='checking';setStatus();
+  sampleP=claude.use('sample').then(s=>{sample=s;live=s?'live':'off';setStatus();return s},()=>{live='off';setStatus();return null});
+}
+
+function seat(i){const a=[164,118,62,16][i]*Math.PI/180;return[220+176*Math.cos(a),236-176*Math.sin(a)]}
+function hall(){
+  const c=S.council;let h='<path class="arc" d="M44 236 A176 176 0 0 1 396 236"/>';
+  for(let i=0;i<4;i++){const[x,y]=seat(i);const v=S.votes[i];h+=`<line class="spoke${v?' v':''}" x1="220" y1="236" x2="${x}" y2="${y}"${v?` style="stroke:${COL[i]}"`:''}/>`}
+  h+='<circle class="you" cx="220" cy="236" r="28"/><text class="youT" x="220" y="236">You</text>';
+  for(let i=0;i<4;i++){const[x,y]=seat(i);const m=c[i];
+    if(!m){h+=`<circle class="empty" cx="${x}" cy="${y}" r="34"/>`;continue}
+    h+=`<circle class="ring${S.speaking===i?' on':''}" cx="${x}" cy="${y}" r="42" style="stroke:${COL[i]}"/><circle class="seat" cx="${x}" cy="${y}" r="34" fill="${COL[i]}"/><text class="ini" x="${x}" y="${y}" fill="${FG[i]}">${esc(ini(m.name))}</text>`;
+    const side=i===0||i===3,nm=m.name.length>22?m.name.slice(0,21)+'…':m.name;
+    const lx=i===0?8:i===3?432:x,ly=side?y+58:y-46,an=i===0?'start':i===3?'end':'middle';
+    h+=`<text class="nm" x="${lx}" y="${ly}" style="text-anchor:${an}">${esc(nm)}</text>`;
+  }
+  $('#hall').innerHTML=h;
+}
+function line(k){$('#line').innerHTML=`<b style="width:calc((100% - 88px) * ${Math.max(0,k)/4})"></b>`+ROUNDS.map((r,i)=>`<div class="st ${i<k?'done':i===k?'now':''}"><i></i><span>${r}</span></div>`).join('')}
+
+function add(cls,html){const li=document.createElement('li');li.className=cls;li.innerHTML=html;$('#log').append(li);return li}
+function speakerLi(i,round){const m=S.council[i];return add('',`<span class="av" style="--c:${COL[i]};color:${FG[i]}">${esc(ini(m.name))}</span><div><b style="color:${COL[i]==='#ffb400'?'inherit':COL[i]}">${esc(m.name)}</b><small>${esc(m.role)} · ${round}</small><p class="typing"></p></div>`)}
+
+const tx=()=>S.log.map(e=>e.me?`THE PERSON INTERRUPTS: ${e.text}`:`${S.council[e.i].name} (${e.round}): ${e.text}`).join('\n\n');
+const brief=()=>`The decision: ${S.question}\nOptions: ${S.options.join(' | ')}\nOriginal words: """${S.topic}"""\nContext: """${S.ctx||'none given'}"""`;
+const who=i=>{const m=S.council[i];return `You are ${m.name} (${m.role}), one of four advisors on a council helping one person make a decision.\nYour lens: ${m.lens}`};
+const P={
+ convene:()=>`You are the convener of Sabha, a council that helps one person make a hard decision.\nDecision: """${S.topic}"""\nContext: """${S.ctx||'none given'}"""\n1. Restate the decision as a short question, at most 12 words.\n2. List the 2 or 3 concrete options being chosen between, each at most 6 words. Infer sensible ones if not stated.\n3. Summon exactly 4 advisors whose perspectives will collide usefully on THIS decision. Make them specific to the situation, not generic (like "The Placement Officer" or "You at 30"). One must be a contrarian who stress-tests the choice that seems obvious. Names at most 4 words.\nReply with JSON only: {"question":"...","options":["..."],"council":[{"name":"...","role":"at most 7 words","lens":"one sentence: what this advisor cares about and how they argue"}]}`,
+ open:i=>`${who(i)}\n\n${brief()}\n\n${S.log.length?'Said so far:\n'+tx()+'\n\n':''}Give your opening statement. Take a clear side for one option. Make one concrete, specific argument from your lens, with a number, example or scenario where you can, and do not repeat points already made. Speak to the person as "you". 60 to 90 words. Plain prose only: no headings, lists, markdown, preamble or self-introduction.`,
+ reb:i=>`${who(i)}\n\n${brief()}\n\nThe debate so far:\n${tx()}\n\nNow respond. Address another advisor by name and challenge their weakest point. Concede one thing that is genuinely right in someone else's argument. If the person interrupted, respond to what they said. You may change your position if persuaded; say so plainly. 50 to 80 words. Plain prose only, no markdown.`,
+ votes:()=>`${brief()}\n\nAdvisors: ${S.council.map(m=>m.name).join(', ')}\n\nThe council debate:\n${tx()}\n\nFor each advisor, in the order listed, cast the vote they would cast now, in character, given everything said. Each option must be copied exactly from the options list.\nReply with JSON only: {"votes":[{"name":"...","option":"...","confidence":0-100,"reason":"at most 16 words, in their voice"}]}`,
+ verdict:()=>`You chair the council. Weigh the debate and the votes, but judge on the merits; do not just count votes.\n\n${brief()}\n\nDebate:\n${tx()}\n\nVotes: ${JSON.stringify(S.votes)}\n\nReply with JSON only: {"choice":"one option copied exactly","headline":"the verdict in one sentence addressed to you, at most 22 words","confidence":0-100,"why":["3 reasons, each at most 18 words"],"risks":["3 risks, each with a mitigation, at most 20 words each"],"flip":"the one fact that would reverse this verdict, at most 28 words","next":["3 concrete next steps, each starting with a timeframe, at most 16 words each"]}`
+};
+
+async function typeOut(t,on){let s='';for(let k=0;k<t.length;k+=4){if(S.halt)throw{code:'stopped'};s=t.slice(0,k+4);on(s);await wait(14)}on(t);return t}
+async function gen(key,prompt,on){
+  if(S.demo)return typeOut(DEMO[key],on);
+  const r=await sample(prompt,{onText:({text})=>on(text),cache:false,signal:S.ctrl.signal});
+  return String(r.text||'').trim();
+}
+async function genJSON(key,prompt){
+  if(S.demo){await wait(900);if(S.halt)throw{code:'stopped'};return structuredClone(DEMO[key])}
+  return await sample.json(prompt,{cache:false,signal:S.ctrl.signal});
+}
+async function speak(i,round){
+  if(S.halt)throw{code:'stopped'};
+  S.speaking=i;hall();
+  const li=speakerLi(i,round==='open'?'Opening':'Rebuttal');const p=li.querySelector('p');
+  li.scrollIntoView({block:'nearest',behavior:'smooth'});
+  const text=await gen(round+i,P[round](i),t=>{p.textContent=t});
+  p.textContent=text;p.classList.remove('typing');
+  S.log.push({i,round:round==='open'?'opening':'rebuttal',text});
+}
+
+async function run(demo){
+  const topic=demo?DEMO_TOPIC:$('#topic').value.trim(),ctx=demo?DEMO_CTX:$('#ctx').value.trim();
+  const msg=$('#msg');
+  if(!topic){msg.textContent='Write the decision you are facing first.';$('#topic').focus();return}
+  if(!demo){
+    if(!sample&&sampleP){msg.textContent='Connecting to Claude…';await Promise.race([sampleP,wait(20000)])}
+    if(!sample){msg.textContent='Live AI isn’t available in this view. Watch the demo debate, or open Sabha on claude.ai to run your own.';return}
+  }
+  if(demo){$('#topic').value=topic;$('#ctx').value=ctx}
+  S={topic,ctx,demo,council:[],log:[],votes:[],speaking:-1,halt:false,ctrl:new AbortController()};
+  msg.textContent='';$('#verdict').hidden=true;$('#log').innerHTML='';$('#debate').hidden=false;
+  $('#q').textContent='The council is assembling…';$('#opts').innerHTML='';
+  document.body.classList.add('run');$('#convene').disabled=$('#demo').disabled=true;
+  $('#note').disabled=demo;$('#note').placeholder=demo?'Interruptions work in live mode':'Interrupt: add a fact, push back, ask a question';
+  $('#cap').textContent=demo?'Demo replay of a recorded debate.':'Claude is choosing who should sit on this council…';
+  hall();line(0);$('#debate').scrollIntoView({behavior:'smooth'});
+  try{
+    const c=await genJSON('convene',P.convene());
+    if(!c||!Array.isArray(c.council)||c.council.length<4)throw new Error('The convener returned an incomplete council. Try again.');
+    S.question=String(c.question||topic);S.options=(Array.isArray(c.options)&&c.options.length?c.options:['Yes','No']).slice(0,3).map(String);
+    S.council=c.council.slice(0,4).map(m=>({name:String(m.name||'Advisor'),role:String(m.role||''),lens:String(m.lens||'')}));
+    $('#q').textContent=S.question;$('#opts').innerHTML=S.options.map(o=>`<span>${esc(o)}</span>`).join('');
+    add('sys',`The council is seated: ${S.council.map(m=>`<b>${esc(m.name)}</b> (${esc(m.role)})`).join(', ')}.`);
+    $('#cap').textContent='The council is in session.';hall();
+    line(1);for(let i=0;i<4;i++)await speak(i,'open');
+    line(2);for(let i=0;i<4;i++)await speak(i,'reb');
+    line(3);S.speaking=-1;hall();add('sys','The council is voting…');
+    const v=await genJSON('votes',P.votes());const vs=Array.isArray(v?.votes)?v.votes:[];
+    S.votes=S.council.map((m,i)=>{const x=vs.find(z=>z&&z.name===m.name)||vs[i]||{};return{option:String(x.option||'Abstain'),confidence:Math.max(0,Math.min(100,Math.round(+x.confidence||0))),reason:String(x.reason||'')}});
+    hall();line(4);add('sys','The chair is weighing the debate…');
+    const d=await genJSON('verdict',P.verdict());
+    verdict(d);line(5);$('#cap').textContent='The council has spoken.';
+  }catch(e){
+    const code=e&&e.code;S.speaking=-1;hall();
+    msg.textContent=code==='stopped'||e?.name==='AbortError'?'The council was adjourned.':code==='not_granted'?'Claude access was declined. You can still watch the demo debate.':code==='rate_limited'?'Claude is busy right now. Wait a minute and try again.':'Something went wrong: '+(e?.message||'unknown error');
+    add('sys',esc(msg.textContent));
+  }finally{
+    document.body.classList.remove('run');$('#convene').disabled=$('#demo').disabled=false;$('#note').disabled=true;
+  }
+}
+
+function list(a){return`<ul>${(Array.isArray(a)?a:[]).slice(0,4).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}
+function verdict(d){
+  S.verdictData=d;const conf=Math.max(0,Math.min(100,Math.round(+d.confidence||0)));
+  $('#verdict').innerHTML=`<div class="wrap"><p class="k">The council's verdict</p><h2>${esc(d.choice)}</h2><p class="hl">${esc(d.headline)}</p>
+  <div class="conf">Chair's confidence <div><i style="width:${conf}%"></i></div> ${conf}%</div>
+  <div class="votes">${S.council.map((m,i)=>{const v=S.votes[i];return`<div class="vote" style="--c:${COL[i]}"><span class="av" style="color:${FG[i]}">${esc(ini(m.name))}</span><div><b>${esc(m.name)}</b><small>${esc(v.option)} · ${v.confidence}%</small></div><div><div class="bar"><i style="width:${v.confidence}%"></i></div><small>${esc(v.reason)}</small></div></div>`}).join('')}</div>
+  <div class="cols"><div><h3>Why</h3>${list(d.why)}</div><div><h3>Risks to manage</h3>${list(d.risks)}</div><div><h3>Next steps</h3>${list(d.next)}</div></div>
+  <p class="flip"><b>What would change the verdict:</b> ${esc(d.flip)}</p>
+  <div class="acts"><button type="button" id="copy">Copy the verdict</button><button type="button" id="again">Ask another question</button></div><p id="cmsg" class="msg" style="color:#aab3c0"></p></div>`;
+  $('#verdict').hidden=false;$('#verdict').scrollIntoView({behavior:'smooth'});
+}
+function summary(){const d=S.verdictData;const L=a=>(a||[]).map(x=>'- '+x).join('\n');
+  return`Sabha verdict: ${S.question}\n\n${d.choice} (chair's confidence ${d.confidence}%)\n${d.headline}\n\nVotes:\n${S.council.map((m,i)=>`- ${m.name}: ${S.votes[i].option} (${S.votes[i].confidence}%) – ${S.votes[i].reason}`).join('\n')}\n\nWhy:\n${L(d.why)}\n\nRisks:\n${L(d.risks)}\n\nNext steps:\n${L(d.next)}\n\nWhat would change it: ${d.flip}`}
+
+$('#presets').innerHTML=PRESETS.map((p,i)=>`<button type="button" data-i="${i}">${esc(p[0])}</button>`).join('');
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRESETS[+b.dataset.i];$('#topic').value=p[1];$('#ctx').value=p[2];save()});
+$('#f').addEventListener('submit',e=>{e.preventDefault();run(false)});
+$('#demo').addEventListener('click',()=>run(true));
+$('#stop').addEventListener('click',()=>{S.halt=true;try{S.ctrl&&S.ctrl.abort()}catch(_){}});
+$('#say').addEventListener('submit',e=>{e.preventDefault();const n=$('#note'),t=n.value.trim();if(!t||!document.body.classList.contains('run')||S.demo)return;
+  S.log.push({me:true,text:t});add('me',`<span class="av">Y</span><div><b>You</b><small>interrupting</small><p>${esc(t)}</p></div>`);n.value=''});
+document.addEventListener('click',async e=>{
+  if(e.target.id==='copy'){try{await navigator.clipboard.writeText(summary());$('#cmsg').textContent='Verdict copied.'}catch(_){$('#cmsg').textContent='Copy was blocked here; select the text instead.'}}
+  if(e.target.id==='again'){$('#topic').value='';$('#ctx').value='';window.scrollTo({top:0,behavior:'smooth'});$('#topic').focus()}
+});
+function save(){try{localStorage.setItem('sabha-draft',JSON.stringify({t:$('#topic').value,c:$('#ctx').value}))}catch(_){}}
+$('#topic').addEventListener('input',save);$('#ctx').addEventListener('input',save);
+try{const d=JSON.parse(localStorage.getItem('sabha-draft')||'null');if(d){$('#topic').value=d.t||'';$('#ctx').value=d.c||''}}catch(_){}
+hall();line(-1);
+}
+</script>
+</body>
+</html>
